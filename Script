@@ -5,13 +5,13 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
--- Создание интерфейса (ScreenGui)
+-- Создание интерфейса
 local gui = Instance.new("ScreenGui")
 gui.Name = "MiniMenu"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- Основное маленькое окно
+-- Главное окно
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 210, 0, 145)
 frame.Position = UDim2.new(0.5, -105, 0.4, 0)
@@ -55,7 +55,7 @@ local btnCorner = Instance.new("UICorner")
 btnCorner.CornerRadius = UDim.new(0, 6)
 btnCorner.Parent = flyBtn
 
--- Поле ввода скорости
+-- Поле скорости
 local speedLabel = Instance.new("TextLabel")
 speedLabel.Size = UDim2.new(0, 110, 0, 30)
 speedLabel.Position = UDim2.new(0, 10, 0, 78)
@@ -97,10 +97,10 @@ local applyCorner = Instance.new("UICorner")
 applyCorner.CornerRadius = UDim.new(0, 6)
 applyCorner.Parent = applyBtn
 
--- Логика полёта и ускорения
+-- Логика полёта (LinearVelocity + поддержка телефона и ПК)
 local flying = false
 local currentSpeed = 50
-local bv, bg
+local att, lv, ao
 
 local function getSpeed()
 	local num = tonumber(speedBox.Text)
@@ -110,38 +110,58 @@ local function getSpeed()
 	return currentSpeed
 end
 
-local function toggleFly()
+local function stopFly()
+	flying = false
+	flyBtn.Text = "Полёт: ВЫКЛ"
+	flyBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 62)
+
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = false
+	end
+
+	if lv then lv:Destroy() lv = nil end
+	if ao then ao:Destroy() ao = nil end
+	if att then att:Destroy() att = nil end
+end
+
+local function startFly()
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not root or not hum then return end
 
-	flying = not flying
-	if flying then
-		flyBtn.Text = "Полёт: ВКЛ"
-		flyBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
-		hum.PlatformStand = true
+	flying = true
+	flyBtn.Text = "Полёт: ВКЛ"
+	flyBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+	hum.PlatformStand = true
 
-		bg = Instance.new("BodyGyro")
-		bg.P = 9e4
-		bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
-		bg.CFrame = root.CFrame
-		bg.Parent = root
+	att = Instance.new("Attachment")
+	att.Parent = root
 
-		bv = Instance.new("BodyVelocity")
-		bv.Velocity = Vector3.zero
-		bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
-		bv.Parent = root
-	else
-		flyBtn.Text = "Полёт: ВЫКЛ"
-		flyBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 62)
-		hum.PlatformStand = false
-		if bg then bg:Destroy() bg = nil end
-		if bv then bv:Destroy() bv = nil end
-	end
+	lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.MaxForce = math.huge
+	lv.VectorVelocity = Vector3.zero
+	lv.Parent = root
+
+	ao = Instance.new("AlignOrientation")
+	ao.Attachment0 = att
+	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	ao.MaxTorque = math.huge
+	ao.Responsiveness = 50
+	ao.CFrame = camera.CFrame
+	ao.Parent = root
 end
 
-flyBtn.MouseButton1Click:Connect(toggleFly)
+flyBtn.MouseButton1Click:Connect(function()
+	if flying then
+		stopFly()
+	else
+		startFly()
+	end
+end)
 
 applyBtn.MouseButton1Click:Connect(function()
 	local spd = getSpeed()
@@ -153,10 +173,15 @@ applyBtn.MouseButton1Click:Connect(function()
 end)
 
 RunService.RenderStepped:Connect(function()
-	if not flying or not bv or not bg then return end
+	if not flying or not lv or not ao then return end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+
 	local spd = getSpeed()
 	local moveDir = Vector3.zero
 
+	-- Управление с ПК (клавиатура)
 	if UserInputService:IsKeyDown(Enum.KeyCode.W) then
 		moveDir += camera.CFrame.LookVector
 	end
@@ -176,10 +201,24 @@ RunService.RenderStepped:Connect(function()
 		moveDir -= Vector3.new(0, 1, 0)
 	end
 
+	-- Поддержка телефона / джойстика (полёт по направлению взгляда камеры)
+	if moveDir.Magnitude == 0 and hum.MoveDirection.Magnitude > 0 then
+		local camLook = camera.CFrame.LookVector
+		local camRight = camera.CFrame.RightVector
+		local flatForward = Vector3.new(camLook.X, 0, camLook.Z).Unit
+		local flatRight = Vector3.new(camRight.X, 0, camRight.Z).Unit
+
+		local forwardAmount = hum.MoveDirection:Dot(flatForward)
+		local rightAmount = hum.MoveDirection:Dot(flatRight)
+
+		moveDir = (camLook * forwardAmount) + (camRight * rightAmount)
+	end
+
 	if moveDir.Magnitude > 0 then
 		moveDir = moveDir.Unit
 	end
 
-	bv.Velocity = moveDir * spd
-	bg.CFrame = camera.CFrame
+	lv.VectorVelocity = moveDir * spd
+	ao.CFrame = camera.CFrame
 end)
+
