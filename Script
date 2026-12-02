@@ -1,390 +1,214 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
--- Удаляем старое меню, если скрипт перезапущен
-local oldGui = player:WaitForChild("PlayerGui"):FindFirstChild("MiniMenu")
-if oldGui then oldGui:Destroy() end
+-- Безопасный выбор родителя для интерфейса
+local guiParent = CoreGui
+pcall(function()
+	if gethui then
+		guiParent = gethui()
+	end
+end)
 
--- Создание интерфейса
+local old = guiParent:FindFirstChild("NikitaMenu")
+if old then old:Destroy() end
+
 local gui = Instance.new("ScreenGui")
-gui.Name = "MiniMenu"
+gui.Name = "NikitaMenu"
 gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+gui.Parent = guiParent
 
--- Главное окно
-local FULL_HEIGHT = 405
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 230, 0, FULL_HEIGHT)
-frame.Position = UDim2.new(0.5, -115, 0.25, 0)
+frame.Size = UDim2.new(0, 220, 0, 360)
+frame.Position = UDim2.new(0.5, -110, 0.3, 0)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
 frame.BorderSizePixel = 0
 frame.Active = true
 frame.Draggable = true
-frame.ClipsDescendants = true
 frame.Parent = gui
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 10)
-corner.Parent = frame
-
--- Заголовок
-local titleBar = Instance.new("Frame")
-titleBar.Size = UDim2.new(1, 0, 0, 32)
-titleBar.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
-titleBar.BorderSizePixel = 0
-titleBar.Parent = frame
-
-local titleCorner = Instance.new("UICorner")
-titleCorner.CornerRadius = UDim.new(0, 10)
-titleCorner.Parent = titleBar
-
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -40, 1, 0)
-title.Position = UDim2.new(0, 10, 0, 0)
-title.BackgroundTransparency = 1
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
 title.Text = "Меню управления"
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Font = Enum.Font.GothamBold
-title.TextSize = 13
-title.Parent = titleBar
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 16
+title.Parent = frame
 
--- Кнопка сворачивания
-local toggleBtn = Instance.new("TextButton")
-toggleBtn.Size = UDim2.new(0, 26, 0, 24)
-toggleBtn.Position = UDim2.new(1, -30, 0, 4)
-toggleBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-toggleBtn.Text = "-"
-toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-toggleBtn.Font = Enum.Font.GothamBold
-toggleBtn.TextSize = 16
-toggleBtn.Parent = titleBar
-
-local toggleCorner = Instance.new("UICorner")
-toggleCorner.CornerRadius = UDim.new(0, 6)
-toggleCorner.Parent = toggleBtn
-
--- Вспомогательная функция создания кнопок
-local function createButton(text, yPos)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(0, 210, 0, 30)
-	btn.Position = UDim2.new(0, 10, 0, yPos)
-	btn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
-	btn.Text = text
-	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	btn.Font = Enum.Font.GothamSemibold
-	btn.TextSize = 12
-	btn.Parent = frame
-
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 6)
-	c.Parent = btn
-	return btn
+local function makeBtn(txt, y)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0, 200, 0, 28)
+	b.Position = UDim2.new(0, 10, 0, y)
+	b.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
+	b.Text = txt
+	b.TextColor3 = Color3.fromRGB(255, 255, 255)
+	b.Font = Enum.Font.SourceSansBold
+	b.TextSize = 14
+	b.Parent = frame
+	return b
 end
 
--- Кнопки режимов
-local flyBtn = createButton("Полёт: ВЫКЛ", 40)
-local noclipBtn = createButton("Сквозь стены (Noclip): ВЫКЛ", 76)
-local infJumpBtn = createButton("Беск. прыжок: ВЫКЛ", 112)
-
--- Поле скорости
-local speedLabel = Instance.new("TextLabel")
-speedLabel.Size = UDim2.new(0, 115, 0, 28)
-speedLabel.Position = UDim2.new(0, 10, 0, 150)
-speedLabel.BackgroundTransparency = 1
-speedLabel.Text = "Скорость (бег/полёт):"
-speedLabel.TextColor3 = Color3.fromRGB(210, 210, 210)
-speedLabel.TextXAlignment = Enum.TextXAlignment.Left
-speedLabel.Font = Enum.Font.Gotham
-speedLabel.TextSize = 11
-speedLabel.Parent = frame
+local flyBtn = makeBtn("Полёт: ВЫКЛ", 38)
+local noclipBtn = makeBtn("Noclip: ВЫКЛ", 72)
+local infJumpBtn = makeBtn("Беск. прыжок: ВЫКЛ", 106)
 
 local speedBox = Instance.new("TextBox")
-speedBox.Size = UDim2.new(0, 85, 0, 26)
-speedBox.Position = UDim2.new(0, 135, 0, 151)
+speedBox.Size = UDim2.new(0, 95, 0, 26)
+speedBox.Position = UDim2.new(0, 10, 0, 142)
 speedBox.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
 speedBox.Text = "50"
 speedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-speedBox.Font = Enum.Font.GothamBold
-speedBox.TextSize = 12
+speedBox.Font = Enum.Font.SourceSansBold
+speedBox.TextSize = 14
 speedBox.Parent = frame
 
-local sCorner = Instance.new("UICorner")
-sCorner.CornerRadius = UDim.new(0, 6)
-sCorner.Parent = speedBox
-
--- Поле силы прыжка
-local jumpLabel = Instance.new("TextLabel")
-jumpLabel.Size = UDim2.new(0, 115, 0, 28)
-jumpLabel.Position = UDim2.new(0, 10, 0, 184)
-jumpLabel.BackgroundTransparency = 1
-jumpLabel.Text = "Сила прыжка:"
-jumpLabel.TextColor3 = Color3.fromRGB(210, 210, 210)
-jumpLabel.TextXAlignment = Enum.TextXAlignment.Left
-jumpLabel.Font = Enum.Font.Gotham
-jumpLabel.TextSize = 11
-jumpLabel.Parent = frame
-
 local jumpBox = Instance.new("TextBox")
-jumpBox.Size = UDim2.new(0, 85, 0, 26)
-jumpBox.Position = UDim2.new(0, 135, 0, 185)
+jumpBox.Size = UDim2.new(0, 95, 0, 26)
+jumpBox.Position = UDim2.new(0, 115, 0, 142)
 jumpBox.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
 jumpBox.Text = "80"
 jumpBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-jumpBox.Font = Enum.Font.GothamBold
-jumpBox.TextSize = 12
+jumpBox.Font = Enum.Font.SourceSansBold
+jumpBox.TextSize = 14
 jumpBox.Parent = frame
 
-local jCorner = Instance.new("UICorner")
-jCorner.CornerRadius = UDim.new(0, 6)
-jCorner.Parent = jumpBox
-
--- Кнопка применения скорости и прыжка
-local applyBtn = createButton("Применить скорость и прыжок", 220)
+local applyBtn = makeBtn("Применить (Скор. / Прыжок)", 174)
 applyBtn.BackgroundColor3 = Color3.fromRGB(0, 130, 90)
 
--- Секция телепорта
-local tpHeader = Instance.new("TextLabel")
-tpHeader.Size = UDim2.new(0, 175, 0, 22)
-tpHeader.Position = UDim2.new(0, 10, 0, 258)
-tpHeader.BackgroundTransparency = 1
-tpHeader.Text = "Телепорт к игроку:"
-tpHeader.TextColor3 = Color3.fromRGB(220, 220, 230)
-tpHeader.TextXAlignment = Enum.TextXAlignment.Left
-tpHeader.Font = Enum.Font.GothamBold
-tpHeader.TextSize = 11
-tpHeader.Parent = frame
-
-local refreshBtn = Instance.new("TextButton")
-refreshBtn.Size = UDim2.new(0, 28, 0, 20)
-refreshBtn.Position = UDim2.new(0, 192, 0, 259)
-refreshBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
-refreshBtn.Text = "↻"
-refreshBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-refreshBtn.Font = Enum.Font.GothamBold
-refreshBtn.TextSize = 13
-refreshBtn.Parent = frame
-
-local refCorner = Instance.new("UICorner")
-refCorner.CornerRadius = UDim.new(0, 5)
-refCorner.Parent = refreshBtn
-
--- Прокручиваемый список игроков
 local tpList = Instance.new("ScrollingFrame")
-tpList.Size = UDim2.new(0, 210, 0, 90)
-tpList.Position = UDim2.new(0, 10, 0, 283)
+tpList.Size = UDim2.new(0, 200, 0, 115)
+tpList.Position = UDim2.new(0, 10, 0, 210)
 tpList.BackgroundColor3 = Color3.fromRGB(32, 32, 42)
 tpList.BorderSizePixel = 0
 tpList.ScrollBarThickness = 4
-tpList.CanvasSize = UDim2.new(0, 0, 0, 0)
 tpList.Parent = frame
 
-local listCorner = Instance.new("UICorner")
-listCorner.CornerRadius = UDim.new(0, 6)
-listCorner.Parent = tpList
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 3)
+layout.Parent = tpList
 
-local listLayout = Instance.new("UIListLayout")
-listLayout.Padding = UDim.new(0, 4)
-listLayout.Parent = tpList
-
-local listPadding = Instance.new("UIPadding")
-listPadding.PaddingTop = UDim.new(0, 4)
-listPadding.PaddingLeft = UDim.new(0, 4)
-listPadding.PaddingRight = UDim.new(0, 4)
-listPadding.Parent = tpList
-
--- Нижняя подпись
 local footer = Instance.new("TextLabel")
-footer.Size = UDim2.new(1, 0, 0, 22)
-footer.Position = UDim2.new(0, 0, 1, -24)
+footer.Size = UDim2.new(1, 0, 0, 24)
+footer.Position = UDim2.new(0, 0, 1, -26)
 footer.BackgroundTransparency = 1
 footer.Text = "никита лучший"
 footer.TextColor3 = Color3.fromRGB(160, 170, 255)
-footer.Font = Enum.Font.GothamBold
-footer.TextSize = 12
+footer.Font = Enum.Font.SourceSansBold
+footer.TextSize = 15
 footer.Parent = frame
 
--- Состояния
-local minimized = false
-local flying = false
-local noclip = false
-local infJump = false
+local flying, noclip, infJump = false, false, false
 
--- Функция обновления списка игроков для телепорта
-local function updatePlayerList()
-	for _, child in ipairs(tpList:GetChildren()) do
-		if child:IsA("TextButton") or child:IsA("TextLabel") then
-			child:Destroy()
-		end
+local function refreshTP()
+	for _, v in ipairs(tpList:GetChildren()) do
+		if v:IsA("TextButton") then v:Destroy() end
 	end
-
 	local count = 0
-	for _, target in ipairs(Players:GetPlayers()) do
-		if target ~= player then
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player then
 			count += 1
-			local pBtn = Instance.new("TextButton")
-			pBtn.Size = UDim2.new(1, -6, 0, 24)
-			pBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 62)
-			pBtn.Text = "  " .. target.DisplayName .. " (@" .. target.Name .. ")"
-			pBtn.TextColor3 = Color3.fromRGB(240, 240, 255)
-			pBtn.TextXAlignment = Enum.TextXAlignment.Left
-			pBtn.Font = Enum.Font.Gotham
-			pBtn.TextSize = 11
-			pBtn.TextTruncate = Enum.TextTruncate.AtEnd
-			pBtn.Parent = tpList
+			local btn = Instance.new("TextButton")
+			btn.Size = UDim2.new(1, -6, 0, 22)
+			btn.BackgroundColor3 = Color3.fromRGB(48, 48, 62)
+			btn.Text = "ТП -> " .. p.Name
+			btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			btn.Font = Enum.Font.SourceSans
+			btn.TextSize = 13
+			btn.Parent = tpList
 
-			local pc = Instance.new("UICorner")
-			pc.CornerRadius = UDim.new(0, 4)
-			pc.Parent = pBtn
-
-			pBtn.MouseButton1Click:Connect(function()
-				local myChar = player.Character
-				local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-				local targetChar = target.Character
-				local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
-
-				if myRoot and targetRoot then
-					myRoot.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0)
-					pBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
-					task.delay(0.4, function()
-						if pBtn then
-							pBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 62)
-						end
-					end)
+			btn.MouseButton1Click:Connect(function()
+				local r1 = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local r2 = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if r1 and r2 then
+					r1.CFrame = r2.CFrame + Vector3.new(0, 3, 0)
 				end
 			end)
 		end
 	end
-
-	if count == 0 then
-		local emptyLbl = Instance.new("TextLabel")
-		emptyLbl.Size = UDim2.new(1, 0, 0, 24)
-		emptyLbl.BackgroundTransparency = 1
-		emptyLbl.Text = "Других игроков нет"
-		emptyLbl.TextColor3 = Color3.fromRGB(150, 150, 165)
-		emptyLbl.Font = Enum.Font.Gotham
-		emptyLbl.TextSize = 11
-		emptyLbl.Parent = tpList
-		count = 1
-	end
-
-	tpList.CanvasSize = UDim2.new(0, 0, 0, count * 28 + 8)
+	tpList.CanvasSize = UDim2.new(0, 0, 0, count * 25)
 end
 
-updatePlayerList()
-refreshBtn.MouseButton1Click:Connect(updatePlayerList)
-Players.PlayerAdded:Connect(updatePlayerList)
-Players.PlayerRemoving:Connect(updatePlayerList)
+refreshTP()
+Players.PlayerAdded:Connect(refreshTP)
+Players.PlayerRemoving:Connect(refreshTP)
 
--- Сворачивание окна
-toggleBtn.MouseButton1Click:Connect(function()
-	minimized = not minimized
-	if minimized then
-		frame.Size = UDim2.new(0, 230, 0, 32)
-		toggleBtn.Text = "+"
-	else
-		frame.Size = UDim2.new(0, 230, 0, FULL_HEIGHT)
-		toggleBtn.Text = "-"
+flyBtn.MouseButton1Click:Connect(function()
+	flying = not flying
+	flyBtn.Text = flying and "Полёт: ВКЛ" or "Полёт: ВЫКЛ"
+	flyBtn.BackgroundColor3 = flying and Color3.fromRGB(0, 150, 100) or Color3.fromRGB(48, 48, 60)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then hum.PlatformStand = flying end
+	if root then
+		root.Anchored = flying
+		if not flying then root.AssemblyLinearVelocity = Vector3.zero end
 	end
 end)
 
--- Получение чисел из полей
-local function getSpeed()
-	return tonumber(speedBox.Text) or 50
-end
+noclipBtn.MouseButton1Click:Connect(function()
+	noclip = not noclip
+	noclipBtn.Text = noclip and "Noclip: ВКЛ" or "Noclip: ВЫКЛ"
+	noclipBtn.BackgroundColor3 = noclip and Color3.fromRGB(0, 150, 100) or Color3.fromRGB(48, 48, 60)
+end)
 
-local function getJump()
-	return tonumber(jumpBox.Text) or 80
-end
+infJumpBtn.MouseButton1Click:Connect(function()
+	infJump = not infJump
+	infJumpBtn.Text = infJump and "Беск. прыжок: ВКЛ" or "Беск. прыжок: ВЫКЛ"
+	infJumpBtn.BackgroundColor3 = infJump and Color3.fromRGB(0, 150, 100) or Color3.fromRGB(48, 48, 60)
+end)
 
--- Переключение полёта (надёжный CFrame-метод для ПК и телефона)
-flyBtn.MouseButton1Click:Connect(function()
-	flying = not flying
+applyBtn.MouseButton1Click:Connect(function()
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if hum then
+		hum.WalkSpeed = tonumber(speedBox.Text) or 50
+		hum.UseJumpPower = true
+		hum.JumpPower = tonumber(jumpBox.Text) or 80
+	end
+end)
 
-	if flying then
-		flyBtn.Text = "Полёт: ВКЛ"
-		flyBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
-		if hum then hum.PlatformStand = true end
-		if root then root.Anchored = true end
-	else
-		flyBtn.Text = "Полёт: ВЫКЛ"
-		flyBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
-		if hum then hum.PlatformStand = false end
-		if root then
-			root.Anchored = false
-			root.AssemblyLinearVelocity = Vector3.zero
+UserInputService.JumpRequest:Connect(function()
+	if infJump and player.Character then
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+	end
+end)
+
+RunService.Stepped:Connect(function()
+	if noclip and player.Character then
+		for _, part in ipairs(player.Character:GetDescendants()) do
+			if part:IsA("BasePart") then part.CanCollide = false end
 		end
 	end
 end)
 
--- Переключение Noclip
-noclipBtn.MouseButton1Click:Connect(function()
-noclip = not noclip
-if noclip then
-noclipBtn.Text = "Сквозь стены (Noclip): ВКЛ"
-noclipBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
-else
-noclipBtn.Text = "Сквозь стены (Noclip): ВЫКЛ"
-noclipBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
-end
-end)
--- Переключение бесконечного прыжка
-infJumpBtn.MouseButton1Click:Connect(function()
-infJump = not infJump
-if infJump then
-infJumpBtn.Text = "Беск. прыжок: ВКЛ"
-infJumpBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
-else
-infJumpBtn.Text = "Беск. прыжок: ВЫКЛ"
-infJumpBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
-end
-end)
--- Применение скорости и прыжка
-applyBtn.MouseButton1Click:Connect(function()
-local char = player.Character
-local hum = char and char:FindFirstChildOfClass("Humanoid")
-if hum then
-hum.WalkSpeed = getSpeed()
-hum.UseJumpPower = true
-hum.JumpPower = getJump()
-end
-end)
--- Обработка бесконечного прыжка
-UserInputService.JumpRequest:Connect(function()
-if not infJump then return end
-local char = player.Character
-local hum = char and char:FindFirstChildOfClass("Humanoid")
-if hum then
-hum:ChangeState(Enum.HumanoidStateType.Jumping)
-end
-end)
--- Основной цикл 
-RunService.Stepped:Connect(function()
-if noclip then
-local char = player.Character
-if char then
-for _, part in ipairs(char:GetDescendants()) do
-if part:IsA("BasePart") then
-part.CanCollide = false
-end
-end
-end
-end
-end)
 RunService.RenderStepped:Connect(function(dt)
-if not flying then return end
-local char = player.Character
-local root = char and char:FindFirstChild("HumanoidRootPart")
-local hum = char and char:FindFirstChildOfClass("Humanoid")
-if not root or not hum then return end
-local spd = getSpeed()
-local moveDir = Vector3.zero
+	if not flying then return end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum then return end
 
+	local spd = tonumber(speedBox.Text) or 50
+	local dir = Vector3.zero
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += camera.CFrame.LookVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= camera.CFrame.LookVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= camera.CFrame.RightVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += camera.CFrame.RightVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
+	if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.new(0, 1, 0) end
 
+	if dir.Magnitude == 0 and hum.MoveDirection.Magnitude > 0 then
+		dir = camera.CFrame.LookVector
+	end
+	if dir.Magnitude > 0 then dir = dir.Unit end
+
+	local pos = root.Position + (dir * spd * dt)
+	root.CFrame = CFrame.new(pos, pos + camera.CFrame.LookVector)
+end)
