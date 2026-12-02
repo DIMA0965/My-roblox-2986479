@@ -16,9 +16,10 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 -- Главное окно
+local FULL_HEIGHT = 405
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 230, 0, 285)
-frame.Position = UDim2.new(0.5, -115, 0.35, 0)
+frame.Size = UDim2.new(0, 230, 0, FULL_HEIGHT)
+frame.Position = UDim2.new(0.5, -115, 0.25, 0)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
 frame.BorderSizePixel = 0
 frame.Active = true
@@ -146,12 +147,62 @@ jCorner.Parent = jumpBox
 local applyBtn = createButton("Применить скорость и прыжок", 220)
 applyBtn.BackgroundColor3 = Color3.fromRGB(0, 130, 90)
 
+-- Секция телепорта
+local tpHeader = Instance.new("TextLabel")
+tpHeader.Size = UDim2.new(0, 175, 0, 22)
+tpHeader.Position = UDim2.new(0, 10, 0, 258)
+tpHeader.BackgroundTransparency = 1
+tpHeader.Text = "Телепорт к игроку:"
+tpHeader.TextColor3 = Color3.fromRGB(220, 220, 230)
+tpHeader.TextXAlignment = Enum.TextXAlignment.Left
+tpHeader.Font = Enum.Font.GothamBold
+tpHeader.TextSize = 11
+tpHeader.Parent = frame
+
+local refreshBtn = Instance.new("TextButton")
+refreshBtn.Size = UDim2.new(0, 28, 0, 20)
+refreshBtn.Position = UDim2.new(0, 192, 0, 259)
+refreshBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
+refreshBtn.Text = "↻"
+refreshBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+refreshBtn.Font = Enum.Font.GothamBold
+refreshBtn.TextSize = 13
+refreshBtn.Parent = frame
+
+local refCorner = Instance.new("UICorner")
+refCorner.CornerRadius = UDim.new(0, 5)
+refCorner.Parent = refreshBtn
+
+-- Прокручиваемый список игроков
+local tpList = Instance.new("ScrollingFrame")
+tpList.Size = UDim2.new(0, 210, 0, 90)
+tpList.Position = UDim2.new(0, 10, 0, 283)
+tpList.BackgroundColor3 = Color3.fromRGB(32, 32, 42)
+tpList.BorderSizePixel = 0
+tpList.ScrollBarThickness = 4
+tpList.CanvasSize = UDim2.new(0, 0, 0, 0)
+tpList.Parent = frame
+
+local listCorner = Instance.new("UICorner")
+listCorner.CornerRadius = UDim.new(0, 6)
+listCorner.Parent = tpList
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 4)
+listLayout.Parent = tpList
+
+local listPadding = Instance.new("UIPadding")
+listPadding.PaddingTop = UDim.new(0, 4)
+listPadding.PaddingLeft = UDim.new(0, 4)
+listPadding.PaddingRight = UDim.new(0, 4)
+listPadding.Parent = tpList
+
 -- Нижняя подпись
 local footer = Instance.new("TextLabel")
 footer.Size = UDim2.new(1, 0, 0, 22)
 footer.Position = UDim2.new(0, 0, 1, -24)
 footer.BackgroundTransparency = 1
-footer.Text = "Никита лучший"
+footer.Text = "никита лучший"
 footer.TextColor3 = Color3.fromRGB(160, 170, 255)
 footer.Font = Enum.Font.GothamBold
 footer.TextSize = 12
@@ -163,6 +214,72 @@ local flying = false
 local noclip = false
 local infJump = false
 
+-- Функция обновления списка игроков для телепорта
+local function updatePlayerList()
+	for _, child in ipairs(tpList:GetChildren()) do
+		if child:IsA("TextButton") or child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+
+	local count = 0
+	for _, target in ipairs(Players:GetPlayers()) do
+		if target ~= player then
+			count += 1
+			local pBtn = Instance.new("TextButton")
+			pBtn.Size = UDim2.new(1, -6, 0, 24)
+			pBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 62)
+			pBtn.Text = "  " .. target.DisplayName .. " (@" .. target.Name .. ")"
+			pBtn.TextColor3 = Color3.fromRGB(240, 240, 255)
+			pBtn.TextXAlignment = Enum.TextXAlignment.Left
+			pBtn.Font = Enum.Font.Gotham
+			pBtn.TextSize = 11
+			pBtn.TextTruncate = Enum.TextTruncate.AtEnd
+			pBtn.Parent = tpList
+
+			local pc = Instance.new("UICorner")
+			pc.CornerRadius = UDim.new(0, 4)
+			pc.Parent = pBtn
+
+			pBtn.MouseButton1Click:Connect(function()
+				local myChar = player.Character
+				local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+				local targetChar = target.Character
+				local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+
+				if myRoot and targetRoot then
+					myRoot.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0)
+					pBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+					task.delay(0.4, function()
+						if pBtn then
+							pBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 62)
+						end
+					end)
+				end
+			end)
+		end
+	end
+
+	if count == 0 then
+		local emptyLbl = Instance.new("TextLabel")
+		emptyLbl.Size = UDim2.new(1, 0, 0, 24)
+		emptyLbl.BackgroundTransparency = 1
+		emptyLbl.Text = "Других игроков нет"
+		emptyLbl.TextColor3 = Color3.fromRGB(150, 150, 165)
+		emptyLbl.Font = Enum.Font.Gotham
+		emptyLbl.TextSize = 11
+		emptyLbl.Parent = tpList
+		count = 1
+	end
+
+	tpList.CanvasSize = UDim2.new(0, 0, 0, count * 28 + 8)
+end
+
+updatePlayerList()
+refreshBtn.MouseButton1Click:Connect(updatePlayerList)
+Players.PlayerAdded:Connect(updatePlayerList)
+Players.PlayerRemoving:Connect(updatePlayerList)
+
 -- Сворачивание окна
 toggleBtn.MouseButton1Click:Connect(function()
 	minimized = not minimized
@@ -170,7 +287,7 @@ toggleBtn.MouseButton1Click:Connect(function()
 		frame.Size = UDim2.new(0, 230, 0, 32)
 		toggleBtn.Text = "+"
 	else
-		frame.Size = UDim2.new(0, 230, 0, 285)
+		frame.Size = UDim2.new(0, 230, 0, FULL_HEIGHT)
 		toggleBtn.Text = "-"
 	end
 end)
@@ -209,115 +326,65 @@ end)
 
 -- Переключение Noclip
 noclipBtn.MouseButton1Click:Connect(function()
-	noclip = not noclip
-	if noclip then
-		noclipBtn.Text = "Сквозь стены (Noclip): ВКЛ"
-		noclipBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
-	else
-		noclipBtn.Text = "Сквозь стены (Noclip): ВЫКЛ"
-		noclipBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
-	end
+noclip = not noclip
+if noclip then
+noclipBtn.Text = "Сквозь стены (Noclip): ВКЛ"
+noclipBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+else
+noclipBtn.Text = "Сквозь стены (Noclip): ВЫКЛ"
+noclipBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
+end
 end)
-
 -- Переключение бесконечного прыжка
 infJumpBtn.MouseButton1Click:Connect(function()
-	infJump = not infJump
-	if infJump then
-		infJumpBtn.Text = "Беск. прыжок: ВКЛ"
-		infJumpBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
-	else
-		infJumpBtn.Text = "Беск. прыжок: ВЫКЛ"
-		infJumpBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
-	end
+infJump = not infJump
+if infJump then
+infJumpBtn.Text = "Беск. прыжок: ВКЛ"
+infJumpBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+else
+infJumpBtn.Text = "Беск. прыжок: ВЫКЛ"
+infJumpBtn.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
+end
 end)
-
 -- Применение скорости и прыжка
 applyBtn.MouseButton1Click:Connect(function()
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.WalkSpeed = getSpeed()
-		hum.UseJumpPower = true
-		hum.JumpPower = getJump()
-	end
+local char = player.Character
+local hum = char and char:FindFirstChildOfClass("Humanoid")
+if hum then
+hum.WalkSpeed = getSpeed()
+hum.UseJumpPower = true
+hum.JumpPower = getJump()
+end
 end)
-
 -- Обработка бесконечного прыжка
 UserInputService.JumpRequest:Connect(function()
-	if not infJump then return end
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum:ChangeState(Enum.HumanoidStateType.Jumping)
-	end
+if not infJump then return end
+local char = player.Character
+local hum = char and char:FindFirstChildOfClass("Humanoid")
+if hum then
+hum:ChangeState(Enum.HumanoidStateType.Jumping)
+end
 end)
-
--- Основной цикл (Noclip + Полёт)
+-- Основной цикл 
 RunService.Stepped:Connect(function()
-	if noclip then
-		local char = player.Character
-		if char then
-			for _, part in ipairs(char:GetDescendants()) do
-				if part:IsA("BasePart") then
-					part.CanCollide = false
-				end
-			end
-		end
-	end
+if noclip then
+local char = player.Character
+if char then
+for _, part in ipairs(char:GetDescendants()) do
+if part:IsA("BasePart") then
+part.CanCollide = false
+end
+end
+end
+end
 end)
-
 RunService.RenderStepped:Connect(function(dt)
-	if not flying then return end
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not root or not hum then return end
-
-	local spd = getSpeed()
-	local moveDir = Vector3.zero
-
-	-- Управление с клавиатуры (ПК)
-	if UserInputService:IsKeyDown(Enum.KeyCode.W) then
-		moveDir += camera.CFrame.LookVector
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.S) then
-		moveDir -= camera.CFrame.LookVector
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.A) then
-		moveDir -= camera.CFrame.RightVector
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.D) then
-		moveDir += camera.CFrame.RightVector
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
-		moveDir += Vector3.new(0, 1, 0)
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
-		moveDir -= Vector3.new(0, 1, 0)
-	end
-
-	-- Управление с джойстика (телефон)
-	if moveDir.Magnitude == 0 and hum.MoveDirection.Magnitude > 0 then
-		local camLook = camera.CFrame.LookVector
-		local camRight = camera.CFrame.RightVector
-		local flatForward = Vector3.new(camLook.X, 0, camLook.Z)
-		local flatRight = Vector3.new(camRight.X, 0, camRight.Z)
-
-		if flatForward.Magnitude > 0 then flatForward = flatForward.Unit end
-		if flatRight.Magnitude > 0 then flatRight = flatRight.Unit end
-
-		local forwardAmount = hum.MoveDirection:Dot(flatForward)
-		local rightAmount = hum.MoveDirection:Dot(flatRight)
-
-		moveDir = (camLook * forwardAmount) + (camRight * rightAmount)
-	end
-
-	if moveDir.Magnitude > 0 then
-		moveDir = moveDir.Unit
-	end
-
-	local newPos = root.Position + (moveDir * spd * dt)
-	root.CFrame = CFrame.new(newPos, newPos + camera.CFrame.LookVector)
-end)
+if not flying then return end
+local char = player.Character
+local root = char and char:FindFirstChild("HumanoidRootPart")
+local hum = char and char:FindFirstChildOfClass("Humanoid")
+if not root or not hum then return end
+local spd = getSpeed()
+local moveDir = Vector3.zero
 
 
