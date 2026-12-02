@@ -1,0 +1,185 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+-- Создание интерфейса (ScreenGui)
+local gui = Instance.new("ScreenGui")
+gui.Name = "MiniMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- Основное маленькое окно
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 210, 0, 145)
+frame.Position = UDim2.new(0.5, -105, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = frame
+
+-- Заголовок
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 28)
+title.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+title.Text = "  Меню управления"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Font = Enum.Font.GothamBold
+title.TextSize = 13
+title.Parent = frame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 8)
+titleCorner.Parent = title
+
+-- Кнопка полёта
+local flyBtn = Instance.new("TextButton")
+flyBtn.Size = UDim2.new(0, 190, 0, 32)
+flyBtn.Position = UDim2.new(0, 10, 0, 38)
+flyBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 62)
+flyBtn.Text = "Полёт: ВЫКЛ"
+flyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+flyBtn.Font = Enum.Font.GothamSemibold
+flyBtn.TextSize = 13
+flyBtn.Parent = frame
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(0, 6)
+btnCorner.Parent = flyBtn
+
+-- Поле ввода скорости
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Size = UDim2.new(0, 110, 0, 30)
+speedLabel.Position = UDim2.new(0, 10, 0, 78)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Text = "Скорость:"
+speedLabel.TextColor3 = Color3.fromRGB(210, 210, 210)
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.Font = Enum.Font.Gotham
+speedLabel.TextSize = 13
+speedLabel.Parent = frame
+
+local speedBox = Instance.new("TextBox")
+speedBox.Size = UDim2.new(0, 80, 0, 28)
+speedBox.Position = UDim2.new(0, 120, 0, 79)
+speedBox.BackgroundColor3 = Color3.fromRGB(42, 42, 52)
+speedBox.Text = "50"
+speedBox.PlaceholderText = "Число"
+speedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedBox.Font = Enum.Font.GothamBold
+speedBox.TextSize = 13
+speedBox.Parent = frame
+
+local boxCorner = Instance.new("UICorner")
+boxCorner.CornerRadius = UDim.new(0, 6)
+boxCorner.Parent = speedBox
+
+-- Кнопка применения скорости бега
+local applyBtn = Instance.new("TextButton")
+applyBtn.Size = UDim2.new(0, 190, 0, 24)
+applyBtn.Position = UDim2.new(0, 10, 0, 113)
+applyBtn.BackgroundColor3 = Color3.fromRGB(0, 130, 90)
+applyBtn.Text = "Применить скорость бега"
+applyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+applyBtn.Font = Enum.Font.GothamSemibold
+applyBtn.TextSize = 12
+applyBtn.Parent = frame
+
+local applyCorner = Instance.new("UICorner")
+applyCorner.CornerRadius = UDim.new(0, 6)
+applyCorner.Parent = applyBtn
+
+-- Логика полёта и ускорения
+local flying = false
+local currentSpeed = 50
+local bv, bg
+
+local function getSpeed()
+	local num = tonumber(speedBox.Text)
+	if num and num > 0 then
+		currentSpeed = num
+	end
+	return currentSpeed
+end
+
+local function toggleFly()
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum then return end
+
+	flying = not flying
+	if flying then
+		flyBtn.Text = "Полёт: ВКЛ"
+		flyBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+		hum.PlatformStand = true
+
+		bg = Instance.new("BodyGyro")
+		bg.P = 9e4
+		bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+		bg.CFrame = root.CFrame
+		bg.Parent = root
+
+		bv = Instance.new("BodyVelocity")
+		bv.Velocity = Vector3.zero
+		bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+		bv.Parent = root
+	else
+		flyBtn.Text = "Полёт: ВЫКЛ"
+		flyBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 62)
+		hum.PlatformStand = false
+		if bg then bg:Destroy() bg = nil end
+		if bv then bv:Destroy() bv = nil end
+	end
+end
+
+flyBtn.MouseButton1Click:Connect(toggleFly)
+
+applyBtn.MouseButton1Click:Connect(function()
+	local spd = getSpeed()
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = spd
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+	if not flying or not bv or not bg then return end
+	local spd = getSpeed()
+	local moveDir = Vector3.zero
+
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+		moveDir += camera.CFrame.LookVector
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+		moveDir -= camera.CFrame.LookVector
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+		moveDir -= camera.CFrame.RightVector
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+		moveDir += camera.CFrame.RightVector
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+		moveDir += Vector3.new(0, 1, 0)
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		moveDir -= Vector3.new(0, 1, 0)
+	end
+
+	if moveDir.Magnitude > 0 then
+		moveDir = moveDir.Unit
+	end
+
+	bv.Velocity = moveDir * spd
+	bg.CFrame = camera.CFrame
+end)
