@@ -1,7 +1,9 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
 local CoreGui = game:GetService("CoreGui")
+local VirtualUser = game:GetService("VirtualUser")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -22,27 +24,46 @@ gui.Name = "NikitaMenu"
 gui.ResetOnSpawn = false
 gui.Parent = guiParent
 
+local FULL_HEIGHT = 465
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 220, 0, 360)
-frame.Position = UDim2.new(0.5, -110, 0.3, 0)
+frame.Size = UDim2.new(0, 230, 0, FULL_HEIGHT)
+frame.Position = UDim2.new(0.5, -115, 0.2, 0)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
 frame.BorderSizePixel = 0
 frame.Active = true
 frame.Draggable = true
+frame.ClipsDescendants = true
 frame.Parent = gui
 
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = frame
+
+-- Заголовок
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0, 30)
 title.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
-title.Text = "Меню управления"
+title.Text = "  Меню управления"
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextXAlignment = Enum.TextXAlignment.Left
 title.Font = Enum.Font.SourceSansBold
 title.TextSize = 16
 title.Parent = frame
 
+-- Кнопка сворачивания
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 26, 0, 22)
+minBtn.Position = UDim2.new(1, -30, 0, 4)
+minBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 58)
+minBtn.Text = "-"
+minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minBtn.Font = Enum.Font.SourceSansBold
+minBtn.TextSize = 16
+minBtn.Parent = title
+
 local function makeBtn(txt, y)
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0, 200, 0, 28)
+	b.Size = UDim2.new(0, 210, 0, 26)
 	b.Position = UDim2.new(0, 10, 0, y)
 	b.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
 	b.Text = txt
@@ -50,39 +71,62 @@ local function makeBtn(txt, y)
 	b.Font = Enum.Font.SourceSansBold
 	b.TextSize = 14
 	b.Parent = frame
+
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 5)
+	c.Parent = b
 	return b
 end
 
-local flyBtn = makeBtn("Полёт: ВЫКЛ", 38)
-local noclipBtn = makeBtn("Noclip: ВЫКЛ", 72)
-local infJumpBtn = makeBtn("Беск. прыжок: ВЫКЛ", 106)
+-- Кнопки функций
+local flyBtn = makeBtn("Полёт: ВЫКЛ", 36)
+local noclipBtn = makeBtn("Сквозь стены (Noclip): ВЫКЛ", 66)
+local infJumpBtn = makeBtn("Беск. прыжок: ВЫКЛ", 96)
+local espBtn = makeBtn("Подсветка игроков (ESP): ВЫКЛ", 126)
+local brightBtn = makeBtn("Яркий свет (Fullbright): ВЫКЛ", 156)
+local afkBtn = makeBtn("Анти-АФК: ВЫКЛ", 186)
 
+-- Поля скорости и прыжка
 local speedBox = Instance.new("TextBox")
-speedBox.Size = UDim2.new(0, 95, 0, 26)
-speedBox.Position = UDim2.new(0, 10, 0, 142)
+speedBox.Size = UDim2.new(0, 100, 0, 26)
+speedBox.Position = UDim2.new(0, 10, 0, 218)
 speedBox.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
 speedBox.Text = "50"
+speedBox.PlaceholderText = "Скорость"
 speedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
 speedBox.Font = Enum.Font.SourceSansBold
 speedBox.TextSize = 14
 speedBox.Parent = frame
 
 local jumpBox = Instance.new("TextBox")
-jumpBox.Size = UDim2.new(0, 95, 0, 26)
-jumpBox.Position = UDim2.new(0, 115, 0, 142)
+jumpBox.Size = UDim2.new(0, 100, 0, 26)
+jumpBox.Position = UDim2.new(0, 120, 0, 218)
 jumpBox.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
 jumpBox.Text = "80"
+jumpBox.PlaceholderText = "Прыжок"
 jumpBox.TextColor3 = Color3.fromRGB(255, 255, 255)
 jumpBox.Font = Enum.Font.SourceSansBold
 jumpBox.TextSize = 14
 jumpBox.Parent = frame
 
-local applyBtn = makeBtn("Применить (Скор. / Прыжок)", 174)
+local applyBtn = makeBtn("Применить (Скор. / Прыжок)", 248)
 applyBtn.BackgroundColor3 = Color3.fromRGB(0, 130, 90)
 
+-- Список телепорта
+local tpLabel = Instance.new("TextLabel")
+tpLabel.Size = UDim2.new(0, 210, 0, 18)
+tpLabel.Position = UDim2.new(0, 10, 0, 280)
+tpLabel.BackgroundTransparency = 1
+tpLabel.Text = "Телепорт к игроку:"
+tpLabel.TextColor3 = Color3.fromRGB(200, 200, 215)
+tpLabel.TextXAlignment = Enum.TextXAlignment.Left
+tpLabel.Font = Enum.Font.SourceSansBold
+tpLabel.TextSize = 13
+tpLabel.Parent = frame
+
 local tpList = Instance.new("ScrollingFrame")
-tpList.Size = UDim2.new(0, 200, 0, 115)
-tpList.Position = UDim2.new(0, 10, 0, 210)
+tpList.Size = UDim2.new(0, 210, 0, 130)
+tpList.Position = UDim2.new(0, 10, 0, 300)
 tpList.BackgroundColor3 = Color3.fromRGB(32, 32, 42)
 tpList.BorderSizePixel = 0
 tpList.ScrollBarThickness = 4
@@ -92,6 +136,7 @@ local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, 3)
 layout.Parent = tpList
 
+-- Подпись внизу
 local footer = Instance.new("TextLabel")
 footer.Size = UDim2.new(1, 0, 0, 24)
 footer.Position = UDim2.new(0, 0, 1, -26)
@@ -102,8 +147,40 @@ footer.Font = Enum.Font.SourceSansBold
 footer.TextSize = 15
 footer.Parent = frame
 
+-- Состояния
+local minimized = false
 local flying, noclip, infJump = false, false, false
+local espEnabled, brightEnabled, afkEnabled = false, false, false
 
+-- Сворачивание
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	frame.Size = minimized and UDim2.new(0, 230, 0, 30) or UDim2.new(0, 230, 0, FULL_HEIGHT)
+	minBtn.Text = minimized and "+" or "-"
+end)
+
+-- Логика ESP (Highlight)
+local function updateESP()
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player and p.Character then
+			local existing = p.Character:FindFirstChild("NikitaESP")
+			if espEnabled then
+				if not existing then
+					local hl = Instance.new("Highlight")
+					hl.Name = "NikitaESP"
+					hl.FillColor = Color3.fromRGB(255, 70, 70)
+					hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+					hl.FillTransparency = 0.5
+					hl.Parent = p.Character
+				end
+			else
+				if existing then existing:Destroy() end
+			end
+		end
+	end
+end
+
+-- Обновление списка телепорта
 local function refreshTP()
 	for _, v in ipairs(tpList:GetChildren()) do
 		if v:IsA("TextButton") then v:Destroy() end
@@ -115,8 +192,9 @@ local function refreshTP()
 			local btn = Instance.new("TextButton")
 			btn.Size = UDim2.new(1, -6, 0, 22)
 			btn.BackgroundColor3 = Color3.fromRGB(48, 48, 62)
-			btn.Text = "ТП -> " .. p.Name
+			btn.Text = "  ТП -> " .. p.DisplayName .. " (@" .. p.Name .. ")"
 			btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			btn.TextXAlignment = Enum.TextXAlignment.Left
 			btn.Font = Enum.Font.SourceSans
 			btn.TextSize = 13
 			btn.Parent = tpList
@@ -134,9 +212,25 @@ local function refreshTP()
 end
 
 refreshTP()
-Players.PlayerAdded:Connect(refreshTP)
+Players.PlayerAdded:Connect(function(p)
+	refreshTP()
+	p.CharacterAdded:Connect(function()
+		task.wait(0.5)
+		updateESP()
+	end)
+end)
 Players.PlayerRemoving:Connect(refreshTP)
 
+for _, p in ipairs(Players:GetPlayers()) do
+	if p ~= player then
+		p.CharacterAdded:Connect(function()
+			task.wait(0.5)
+			updateESP()
+		end)
+	end
+end
+
+-- Кнопки переключения
 flyBtn.MouseButton1Click:Connect(function()
 	flying = not flying
 	flyBtn.Text = flying and "Полёт: ВКЛ" or "Полёт: ВЫКЛ"
@@ -153,7 +247,7 @@ end)
 
 noclipBtn.MouseButton1Click:Connect(function()
 	noclip = not noclip
-	noclipBtn.Text = noclip and "Noclip: ВКЛ" or "Noclip: ВЫКЛ"
+	noclipBtn.Text = noclip and "Сквозь стены (Noclip): ВКЛ" or "Сквозь стены (Noclip): ВЫКЛ"
 	noclipBtn.BackgroundColor3 = noclip and Color3.fromRGB(0, 150, 100) or Color3.fromRGB(48, 48, 60)
 end)
 
@@ -163,6 +257,33 @@ infJumpBtn.MouseButton1Click:Connect(function()
 	infJumpBtn.BackgroundColor3 = infJump and Color3.fromRGB(0, 150, 100) or Color3.fromRGB(48, 48, 60)
 end)
 
+espBtn.MouseButton1Click:Connect(function()
+	espEnabled = not espEnabled
+	espBtn.Text = espEnabled and "Подсветка игроков (ESP): ВКЛ" or "Подсветка игроков (ESP): ВЫКЛ"
+	espBtn.BackgroundColor3 = espEnabled and Color3.fromRGB(0, 150, 100) or Color3.fromRGB(48, 48, 60)
+	updateESP()
+end)
+
+brightBtn.MouseButton1Click:Connect(function()
+	brightEnabled = not brightEnabled
+	brightBtn.Text = brightEnabled and "Яркий свет (Fullbright): ВКЛ" or "Яркий свет (Fullbright): ВЫКЛ"
+	brightBtn.BackgroundColor3 = brightEnabled and Color3.fromRGB(0, 150, 100) or Color3.fromRGB(48, 48, 60)
+	if brightEnabled then
+		Lighting.Brightness = 2
+		Lighting.ClockTime = 14
+		Lighting.FogEnd = 100000
+		Lighting.GlobalShadows = false
+	else
+		Lighting.GlobalShadows = true
+	end
+end)
+
+afkBtn.MouseButton1Click:Connect(function()
+	afkEnabled = not afkEnabled
+	afkBtn.Text = afkEnabled and "Анти-АФК: ВКЛ" or "Анти-АФК: ВЫКЛ"
+	afkBtn.BackgroundColor3 = afkEnabled and Color3.fromRGB(0, 150, 100) or Color3.fromRGB(48, 48, 60)
+end)
+
 applyBtn.MouseButton1Click:Connect(function()
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -170,6 +291,16 @@ applyBtn.MouseButton1Click:Connect(function()
 		hum.WalkSpeed = tonumber(speedBox.Text) or 50
 		hum.UseJumpPower = true
 		hum.JumpPower = tonumber(jumpBox.Text) or 80
+	end
+end)
+
+-- События и циклы
+player.Idled:Connect(function()
+	if afkEnabled then
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
 	end
 end)
 
@@ -191,24 +322,21 @@ end)
 RunService.RenderStepped:Connect(function(dt)
 	if not flying then return end
 	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not root or not hum then return end
-
-	local spd = tonumber(speedBox.Text) or 50
-	local dir = Vector3.zero
-	if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += camera.CFrame.LookVector end
-	if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= camera.CFrame.LookVector end
-	if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= camera.CFrame.RightVector end
-	if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += camera.CFrame.RightVector end
-	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
-	if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.new(0, 1, 0) end
-
-	if dir.Magnitude == 0 and hum.MoveDirection.Magnitude > 0 then
-		dir = camera.CFrame.LookVector
-	end
-	if dir.Magnitude > 0 then dir = dir.Unit end
-
-	local pos = root.Position + (dir * spd * dt)
-	root.CFrame = CFrame.new(pos, pos + camera.CFrame.LookVector)
+local root = char and char:FindFirstChild("HumanoidRootPart")
+local hum = char and char:FindFirstChildOfClass("Humanoid")
+if not root or not hum then return end
+local spd = tonumber(speedBox.Text) or 50
+local dir = Vector3.zero
+if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += camera.CFrame.LookVector end
+if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= camera.CFrame.LookVector end
+if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= camera.CFrame.RightVector end
+if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += camera.CFrame.RightVector end
+if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
+if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.new(0, 1, 0) end
+if dir.Magnitude == 0 and hum.MoveDirection.Magnitude > 0 then
+dir = camera.CFrame.LookVector
+end
+if dir.Magnitude > 0 then dir = dir.Unit end
+local pos = root.Position + (dir * spd * dt)
+root.CFrame = CFrame.new(pos, pos + camera.CFrame.LookVector)
 end)
